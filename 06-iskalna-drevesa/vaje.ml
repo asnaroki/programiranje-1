@@ -28,7 +28,7 @@ type 'a tree =
 
 let leaf x = Node (Empty, x, Empty)
 
-let test_tree = Empty (* Zapišite testni primer *)
+let test_tree = Node (Node (leaf 0, 2, Empty), 5, Node (leaf 6, 7, leaf 11)) (* Zapišite testni primer *)
 
 (*----------------------------------------------------------------------------*
  Funkcija `mirror` vrne prezrcaljeno drevo. Na primeru `test_tree` torej vrne
@@ -40,7 +40,10 @@ let test_tree = Empty (* Zapišite testni primer *)
       11  6   0
 [*----------------------------------------------------------------------------*)
 
-let mirror _ = ()
+let rec mirror tr = 
+  match tr with
+  | Empty -> Empty
+  | Node (l, x , r) -> Node (mirror r, x, mirror l)
 
 let primer_mirror = mirror test_tree
 (* val primer_mirror : int tree =
@@ -52,9 +55,15 @@ let primer_mirror = mirror test_tree
  vseh vozlišč drevesa.
 [*----------------------------------------------------------------------------*)
 
-let height _ = ()
+let rec height tr = 
+  match tr with
+  | Empty -> 0
+  | Node (l, _, r) -> 1 + (max (height l) (height r))
 
-let size _ = ()
+let rec size tr = 
+  match tr with
+  | Empty -> 0
+  | Node (l, _, r) -> 1 + size l + size r
 
 let primer_height = height test_tree
 (* val primer_height : int = 3 *)
@@ -67,7 +76,10 @@ let primer_size = size test_tree
  drevesa `tree`, preslikane s funkcijo `f`.
 [*----------------------------------------------------------------------------*)
 
-let map_tree _ _ = ()
+let rec map_tree f tr = 
+  match tr with
+  | Empty -> Empty
+  | Node(l, x, r) -> Node(map_tree f l, f x, map_tree f r)
 
 let primer_map_tree = map_tree ((<) 3) test_tree
 (* val primer_map_tree : bool tree =
@@ -79,7 +91,10 @@ let primer_map_tree = map_tree ((<) 3) test_tree
  naj bo takšen, da v primeru dvojiškega iskalnega drevesa vrne urejen seznam.
 [*----------------------------------------------------------------------------*)
 
-let list_of_tree _ = ()
+let rec list_of_tree tr = 
+  match tr with
+  | Empty -> []
+  | Node (l, x, r) -> list_of_tree l @ [x] @ list_of_tree r
 
 let primer_list_of_tree = list_of_tree test_tree
 (* val primer_list_of_tree : int list = [0; 2; 5; 6; 7; 11] *)
@@ -90,7 +105,33 @@ let primer_list_of_tree = list_of_tree test_tree
  torej drevo npr. ni oblike `Node (leaf 1, 1, leaf 2)`. Prazno drevo je BST.
 [*----------------------------------------------------------------------------*)
 
-let is_bst _ = ()
+let rec is_bst tr = 
+  match tr with
+  | Empty -> true
+  | Node (l, x, r) ->
+      let rec max_tree t =
+        match t with
+        | Empty -> None
+        | Node (_, y, Empty) -> Some y
+        | Node (_, _, r) -> max_tree r
+      in
+      let rec min_tree t =
+        match t with
+        | Empty -> None
+        | Node (Empty, y, _) -> Some y
+        | Node (l, _, _) -> min_tree l
+      in
+      let left_of_x = match max_tree l with
+      | None -> true
+      | Some y -> y < x
+    in 
+      let right_of_x = match min_tree r with
+      | None -> true
+      | Some y -> y > x
+  in 
+      left_of_x && right_of_x && is_bst l && is_bst r
+      
+
 
 let primer_is_bst = is_bst test_tree
 (* val primer_is_bst : bool = true *)
@@ -109,9 +150,20 @@ let primer_is_bst_2 = test_tree |> mirror |> is_bst
  `member` preveri, ali je dani element v iskalnem drevesu.
 [*----------------------------------------------------------------------------*)
 
-let insert _ _ = ()
-
-let member _ _ = ()
+let rec insert tr a = 
+  match tr with
+  | Empty -> Node (Empty, a, Empty)
+  |Node (l,x,r) ->
+    if a < x then Node (insert l a, x, r)
+    else if a > x then Node ( l, x, insert r a)
+    else tr
+let rec member tr a = 
+match tr with
+ | Empty -> false
+ | Node (l, x, r) ->
+    if a < x then member l a
+    else if a > x then member r a
+    else true
 
 let primer_insert = insert 2 (leaf 4)
 (* val primer_insert : int tree = Node (Node (Empty, 2, Empty), 4, Empty) *)
@@ -125,8 +177,13 @@ let primer_member = member 3 test_tree
  Premislite, kolikšna je časovna zahtevnost funkcije `member` in kolikšna
  funkcije `member2` na drevesu z `n` vozlišči, ki ima globino `log n`.
 [*----------------------------------------------------------------------------*)
-
-let member2 _ _ = ()
+(* Zahtevnostt je o(n), kjer je n  št. elementov, saj rabimo čez vsak eleement enkrat*)
+let rec member2 tr a = 
+  match tr with
+  | Empty -> false
+  | Node (l, x, r) -> 
+    if x = a then true
+    else member2 l a || member2 r a
 
 let primer_member2 = member2 3 test_tree
 (* val primer_member2 : bool = false *)
@@ -138,9 +195,29 @@ let primer_member2 = member2 3 test_tree
  manjši od korena, če obstaja.
 [*----------------------------------------------------------------------------*)
 
-let succ _ = ()
+let rec succ x = 
+  match x with
+  | Empty -> None
+  | Node (l, x , r) -> 
+    let rec min_tree t =
+      match t with
+      |Empty -> None
+      |Node (Empty, y, _) -> Some y
+      |Node (_, _, r) -> min_tree r
+    in
+    min_tree r
 
-let pred _ = ()
+let rec pred x = 
+  match x with 
+  | Empty -> None
+  | Node (l, x, r)->
+    let rec max_tree t =
+      match t with
+      |Empty -> None
+      |Node (_, y, Empty) -> Some y
+      |Node (_, _, r) -> max_tree r
+    in 
+    max_tree l
 
 let primer_succ = succ test_tree
 (* val primer_succ : int option = Some 6 *)
@@ -161,7 +238,16 @@ let primer_pred = pred (Node (Empty, 5, leaf 7))
  izbrišemo iz levega poddrevesa. Za vajo lahko implementirate oba načina.
 [*----------------------------------------------------------------------------*)
 
-let delete _ _ = ()
+let rec delete tr a = 
+  match tr with
+  | Empty -> Empty
+  | Node (l, x, r) ->
+    if a < x then Node ( delete l a, x, r)
+    else if x > a then Node (l, x, delete r a)
+    else
+      match succ tr with
+      | None -> tr
+      | Some y -> Node (l, y, delete r y)
 
 let primer_delete = delete 7 test_tree
 (* val primer_delete : int tree =
