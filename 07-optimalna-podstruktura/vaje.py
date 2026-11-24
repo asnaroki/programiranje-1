@@ -20,7 +20,26 @@
 #     [1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 10]
 #
 ###############################################################################
+def merge(target, list1, list2):
+    i = j = k = 0
+    while i < len(list1) and j < len(list2):
+        if list1[i] <= list2[j]:
+            target[k] = list1[i]
+            i += 1
+        else:
+            target[k] = list2[j]
+            j += 1
+        k += 1
 
+        while i < len(list1):
+            target[k] = list1[i]
+            i += 1
+            k += 1
+
+        while j < len(list2):
+            target[k] = list2[j]
+            j += 1
+            k += 1
 
 ###############################################################################
 # Tabelo želimo urediti z zlivanjem (merge sort). Tabelo razdelimo na polovici,
@@ -37,7 +56,16 @@
 #     >>> a
 #     [2, 3, 4, 5, 10, 11, 15, 17, 18]
 ###############################################################################
-
+def mergesort(a):
+    if len(a) <= 1:
+        return 
+    else:
+        mid = len(a) // 2
+        leva = mergesort(a[:mid])
+        desna = mergesort(a[mid:])
+        target = [0] * (len(leva)) + [0]*len(desna)
+        merge(target, leva, desna)
+        return target
 ###############################################################################
 # Na predavanjih ste implementirali imperativno verzijo pivotiranja v OCamlu, 
 # prepišite jo v Python in jo uporabite kot osnovo za reševanje problemov s 
@@ -71,6 +99,21 @@
 #     [10, 0, 2, 4, 11, 5, 17, 15, 18]
 ###############################################################################
 
+def pivot (a, start, end):
+    vred_pivot = a[start]
+    i = start + 1
+    j = end
+    while True:
+        while i <= j and a[i] <= vred_pivot:
+            i += 1
+        while i <= j and a[j] >= vred_pivot:
+            j -= 1
+        if i <= j:
+            a[i], a[j] = a[j], a[i]
+        else:
+            break 
+        a[start], a[j] = a[j], a[start]
+    return j
 
 ###############################################################################
 # V tabeli želimo poiskati vrednost k-tega elementa po velikosti.
@@ -86,7 +129,17 @@
 # po velikosti. Funkcija sme spremeniti tabelo [a]. Cilj naloge je, da jo
 # rešite brez da v celoti uredite tabelo [a].
 ###############################################################################
-
+def kth_element(a, k):
+    start = 0
+    end = len(a) - 1
+    while True:
+        pivot_index = pivot(a, start, end)
+        if pivot_index == k:
+            return a[pivot_index]
+        elif pivot_index < k:
+            start = pivot_index + 1
+        else:
+            end = pivot_index - 1
 
 ###############################################################################
 # Tabelo a želimo urediti z algoritmom hitrega urejanja (quicksort).
@@ -102,3 +155,10 @@
 #     >>> a
 #     [2, 3, 4, 5, 10, 11, 15, 17, 18]
 ###############################################################################
+def quicksort(a):
+    def quicksort_part(a, start, end):
+        if start < end:
+            pivot_index = pivot(a, start, end)
+            quicksort_part(a, start, pivot_index -1)
+            quicksort_part(a, pivot_index + 1, end)
+    quicksort_part(a, 0, len(a)-1)
