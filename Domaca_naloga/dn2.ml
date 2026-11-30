@@ -56,9 +56,20 @@ let iz_znakov znaki = String.concat "" (List.map (String.make 1) znaki)
  - : bit list = [O; I; I; O]
 [*----------------------------------------------------------------------------*)
 
-let v_niz_bitov _ = failwith "TODO"
-let iz_niza_bitov _ = failwith "TODO"
+let rec v_niz_bitov niz = 
+  match niz with
+  | [] -> ""
+  | O :: xs -> "0" ^ v_niz_bitov xs
+  | I :: xs -> "1" ^ v_niz_bitov xs
 
+let rec iz_niza_bitov niz =
+  if String.length niz = 0 then []
+  else
+    match niz.[0] with
+    | '0' -> O :: iz_niza_bitov (String.sub niz 1 (String.length niz - 1))
+    | '1' -> I :: iz_niza_bitov (String.sub niz 1 (String.length niz - 1))
+    | _ -> failwith "Napacen znak"
+;;
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `tabela_kod : drevo -> (char * bit list) list`, ki vrne
  kode vseh znakov v drevesu v vrstnem redu listov od leve proti desni.
@@ -69,7 +80,14 @@ let iz_niza_bitov _ = failwith "TODO"
   ('k', [I; I; I; I])]
 [*----------------------------------------------------------------------------*)
 
-let rec tabela_kod _ = failwith "TODO"
+let rec tabela_kod drevo = 
+  match drevo with
+  | List c -> [(c, [])]
+  | Vozlisce (levo, desno) ->
+    let levo_kode = tabela_kod levo in
+    let desno_kode = tabela_kod desno in
+    let dodaj_bit bit (c, koda) = (c, bit :: koda) in
+    List.map (dodaj_bit O) levo_kode @ List.map (dodaj_bit I) desno_kode
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `kodiraj : drevo -> string -> bit list`, ki besedilo
