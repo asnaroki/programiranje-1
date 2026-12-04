@@ -34,7 +34,24 @@ from functools import cache
 # 
 # medtem ko iz vrste 5 in stolpca 0 ne more pobegniti.
 # =============================================================================
-
+def pot_pobega(soba, vrsta, stolpec, koraki):
+    n = len(soba)
+    m = len(soba[0])
+    @cache
+    def dfs(vrsta, stolpec, koraki):
+        if koraki < 0:
+            return None
+        if soba[vrsta][stolpec] == 1:
+            return []
+        for smer, (dr, dc) in [('gor', (-1, 0)), ('dol', (1, 0)), ('levo' (0, -1)), ('desno', (0, 1))]:
+            nova_vrsta = vrsta + dr
+            nov_stolpec = stolpec + dc
+            if 0 <= nova_vrsta < n and 0 <= nov_stolpec < m and soba[nova_vrsta][nov_stolpec][0] == 0:
+                pot = dfs(nova_vrsta, nov_stolpec, koraki - 1)
+                if pot is not None:
+                    return [smer] + pot
+        return None
+    return dfs(vrsta, stolpec, koraki)
 
 # =============================================================================
 # Najdaljše naraščajoče podzaporedje
@@ -47,7 +64,20 @@ from functools import cache
 # Primer: v seznamu `[2, 3, 6, 8, 4, 4, 6, 7, 12, 8, 9]` kot rezultat vrne
 # podzaporedje `[2, 3, 4, 4, 6, 7, 8, 9]`.
 # -----------------------------------------------------------------------------
-
+def najdaljse_narascajoce_podzaporedje(seznam):
+    n = len(seznam)
+    dp = [0] * (n + 1)
+    dp[0] = 0
+    max_len = 0
+    for i in range( 1, n +1):
+        ni = seznam[i-1]
+        dp[i] = 1
+        for j in range(1, i):
+            nj = seznam[j-1]
+            if nj <= ni:
+                dp[i] = max(dp[i], dp[j] + 1)
+            max_len = max(max_len, dp[i])
+    return max_len
 # -----------------------------------------------------------------------------
 # Rešitev sedaj popravite tako, da funkcija `vsa_najdaljsa` vrne seznam vseh
 # najdaljših naraščajočih podzaporedij.
@@ -102,6 +132,19 @@ from functools import cache
 #     [1, 1, 0, 0, 1, 1, 0, 1, 1]
 #     [0, 1, 1, 0, 1, 1, 0, 1, 1]
 # =============================================================================
+def nageljni(n, m, l):
+    if m * l + m -1 > n:
+        return []
+    if m == 0:
+        return [[0] * n]
+    if m == 1:
+        return [[0]*i + [1] * l + [0]*(n-i-l)for i in range(n-l+1)]
+    res =  []
+    for i in range( n - m*l - (m-1) + 1):
+        for postavitev in nageljni(n -i - l, m-1, l):
+            res.append(([0]*i +[1]*l) + postavitev)
+    return res
+
 
 
 
@@ -147,3 +190,15 @@ from functools import cache
 # zapil). Funkcija `pobeg` sprejme seznam, ki predstavlja finska mesta in vrne
 # seznam indeksov mest, v katerih se Mortimer ustavi.
 # =============================================================================
+def pobeg(mesta):
+    n = len(mesta)
+    @cache
+    def dfs(i, denar):
+        if i >= n:
+            return [] if denar >= 0 else None
+        for j, d in mesta[i]:
+            pot = dfs(j, denar + d)
+            if pot is not None:
+                return [i] + pot
+        return None
+    return dfs(0,0)
