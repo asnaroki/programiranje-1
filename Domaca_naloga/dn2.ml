@@ -97,7 +97,18 @@ let rec tabela_kod drevo =
  - : string = "0110100"
 [*----------------------------------------------------------------------------*)
 
-let kodiraj _ _ = failwith "TODO"
+let kodiraj drevo string = 
+  let kode = tabela_kod drevo in
+  let rec najdi_kodo c = function
+    | [] -> failwith "Znak ni v drevesu"
+    | (znak, koda) :: xs -> if znak = c then koda else najdi_kodo c xs
+  in
+  let rec kodiraj_znake znaki =
+    match znaki with
+    | [] -> []
+    | c :: xs -> najdi_kodo c kode @ kodiraj_znake xs
+  in 
+  kodiraj_znake (znaki string)
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `dekodiraj : drevo -> bit list -> string`, ki zaporedje
@@ -108,7 +119,24 @@ let kodiraj _ _ = failwith "TODO"
  - : string = "bada"
 [*----------------------------------------------------------------------------*)
 
-let dekodiraj _ _ = failwith "TODO"
+let dekodiraj drevo biti =
+  let rec dekodiraj_biti drevo biti =
+    match drevo, biti with
+    | List c, _ -> Some(c, biti)
+    | Vozlisce (levo, desno), O :: xs -> dekodiraj_biti levo xs
+    | Vozlisce (levo, desno), I :: xs -> dekodiraj_biti desno xs
+    | _, [] -> None
+  in
+  let rec dekodiraj_znake biti =
+    match biti with
+    |[] -> []
+    | _ -> match dekodiraj_biti drevo biti with
+      | None -> []
+      | Some (c, ostanek) -> c :: dekodiraj_znake ostanek
+  in
+  iz_znakov (dekodiraj_znake biti)
+
+  
 
 (*----------------------------------------------------------------------------*
  ## Postopek gradnje drevesa
@@ -122,7 +150,17 @@ let dekodiraj _ _ = failwith "TODO"
  - : (char * int) list = [('a', 5); ('b', 2); ('d', 1); ('k', 1); ('r', 2)]
 [*----------------------------------------------------------------------------*)
 
-let frekvence _ = failwith "TODO"
+let frekvence str = 
+  let rec aux acc = function
+    | [] -> acc
+    | c :: cs ->
+      let count = List.fold_left (fun n x -> if x = c then n + 1 else n) 0 cs in
+      let acc' = if List.mem_assoc c acc then acc else (c, count + 1) :: acc in
+      aux acc' (List.filter (fun x -> x <> c) cs)
+  in
+  let znaki_list = znaki str in
+  let frekvence_list = aux [] znaki_list in
+  List.sort (fun (c1, _) (c2, _) -> compare c1 c2) frekvence_list
 
 (*----------------------------------------------------------------------------*
  Najboljše drevo za besedilo zgradimo iz frekvenc njegovih znakov. Utež
@@ -180,13 +218,30 @@ end
  - : (int * int UrejenSeznam.t) option = Some (1, <abstr>)
 [*----------------------------------------------------------------------------*)
 
+
 module UrejenSeznam : PRIORITETNA_VRSTA = struct
   type 'a t = 'a list
-
   let prazna = []
-  let rec vstavi _ _ = failwith "TODO"
-  let odstrani_najmanjsega _ = failwith "TODO"
-  let rec zlij _ _ = failwith "TODO"
+
+  let rec vstavi x seznam =
+    match seznam with
+    | [] -> [x]
+    | y :: ys ->
+        if x <= y then x :: seznam
+        else y :: vstavi x ys
+
+  let odstrani_najmanjsega sez =
+    match sez with
+    | [] -> None
+    | x :: xs -> Some (x, xs)
+
+  let rec zlij sez1 sez2 =
+    match sez1, sez2 with
+    | [], _ -> sez2
+    | _, [] -> sez1
+    | x1 :: xs1, x2 :: xs2 ->
+        if x1 <= x2 then x1 :: zlij xs1 sez2
+        else x2 :: zlij sez1 xs2
 end
 
 (*----------------------------------------------------------------------------*
@@ -228,7 +283,10 @@ let primer_kopice =
  kopice.
 [*----------------------------------------------------------------------------*)
 
-let rang _ = failwith "TODO"
+let rang kopica = 
+  match kopica with
+  | Prazna -> 0
+  | Sestavljena (r, _, _, _) -> r
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `je_levicarska_kopica : 'a kopica -> bool`, ki preveri, ali
@@ -241,7 +299,26 @@ let rang _ = failwith "TODO"
  - : bool = false
 [*----------------------------------------------------------------------------*)
 
-let rec je_levicarska_kopica _ = failwith "TODO"
+let rec je_levicarska_kopica kopica =
+  match kopica with
+  | Prazna -> true
+
+  | Sestavljena (r, levo, x, desno) ->
+      let rang_levo = rang levo in
+      let rang_desno = rang desno in
+
+      let pravilna_vrednost poddrevo =
+        match poddrevo with
+        | Prazna -> true
+        | Sestavljena (_, _, y, _) -> x <= y
+      in
+
+      r = rang_desno + 1 &&
+      rang_levo >= rang_desno &&
+      pravilna_vrednost levo &&
+      pravilna_vrednost desno &&
+      je_levicarska_kopica levo &&
+      je_levicarska_kopica desno
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `sestavi : 'a -> 'a kopica -> 'a kopica -> 'a kopica`, ki
@@ -255,7 +332,11 @@ let rec je_levicarska_kopica _ = failwith "TODO"
  - : bool = true
 [*----------------------------------------------------------------------------*)
 
-let sestavi _ _ _ = failwith "TODO"
+let sestavi x kop1 kop2 = 
+  if rang kop1 >= rang kop2 then
+    Sestavljena (rang kop2 + 1, kop1, x, kop2)
+  else
+    Sestavljena (rang kop1 + 1, kop2, x, kop1)
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `zlij : 'a kopica -> 'a kopica -> 'a kopica`, ki zlije dve
@@ -279,7 +360,16 @@ let sestavi _ _ _ = failwith "TODO"
               7 (1)
 [*----------------------------------------------------------------------------*)
 
-let rec zlij _ _ = failwith "TODO"
+let rec zlij kop1 kop2 =
+  match kop1, kop2 with
+  | Prazna,_ -> kop2
+  |_, Prazna -> kop1
+  | Sestavljena (_, levo1, x1, desno1), Sestavljena (_, levo2, x2, desno2) ->
+    if x1 <= x2 then
+      sestavi x1 levo1 (zlij desno1 kop2)
+    else
+      sestavi x2 levo2 (zlij kop1 desno2)
+  
 
 (*----------------------------------------------------------------------------*
  Sestavite modul `LevicarskaKopica`, ki prioritetno vrsto predstavi z
@@ -290,9 +380,13 @@ module LevicarskaKopica : PRIORITETNA_VRSTA = struct
   type 'a t = 'a kopica
 
   let prazna = Prazna
-  let vstavi _ _ = failwith "TODO"
-  let odstrani_najmanjsega _ = failwith "TODO"
-  let zlij _ _ = failwith "TODO"
+  let vstavi x kap = 
+    zlij(Sestavljena (1, Prazna, x, Prazna)) kap
+  let odstrani_najmanjsega kap = 
+    match kap with
+    | Prazna -> None
+    | Sestavljena (_, levo, x, desno) -> Some (x, zlij levo desno)
+  let zlij = zlij
 end
 
 (*----------------------------------------------------------------------------*
@@ -307,7 +401,16 @@ end
 [*----------------------------------------------------------------------------*)
 
 module Uredi (V : PRIORITETNA_VRSTA) = struct
-  let uredi _ = failwith "TODO"
+  let uredi sez =
+    let vrsta =
+      List.fold_left (fun acc x -> V.vstavi x acc) V.prazna sez
+    in
+    let rec preberi vrsta =
+      match V.odstrani_najmanjsega vrsta with
+      |None -> []
+      |Some (x, vrsta') -> x :: preberi vrsta'
+    in 
+    preberi vrsta
 end
 
 module UrediSSeznamom = Uredi (UrejenSeznam)
@@ -331,7 +434,27 @@ module UrediSKopico = Uredi (LevicarskaKopica)
 [*----------------------------------------------------------------------------*)
 
 module Huffman (V : PRIORITETNA_VRSTA) = struct
-  let zgradi_drevo _ = failwith "TODO"
+  let zgradi_drevo frekvence =
+    let vrsta =
+      List.fold_left
+        (fun vrsta (znak, utez) -> V.vstavi (utez, znak, List znak) vrsta)
+        V.prazna frekvence
+    in
+    let rec gradi vrsta =
+      match V.odstrani_najmanjsega vrsta with
+      | None -> failwith "Prazna vrsta"
+      | Some ((utez1, znak1, drevo1), ostanek) ->
+          (match V.odstrani_najmanjsega ostanek with
+          | None -> drevo1
+          | Some ((utez2, znak2, drevo2), ostanek2) ->
+              let novo_drevo = Vozlisce (drevo1, drevo2) in
+              let nov_znak = min znak1 znak2 in
+              let nova_vrsta =
+                V.vstavi (utez1 + utez2, nov_znak, novo_drevo) ostanek2
+              in
+              gradi nova_vrsta)
+    in
+    gradi vrsta
 end
 
 module HuffmanSSeznamom = Huffman (UrejenSeznam)
@@ -352,7 +475,12 @@ let zgradi_drevo = HuffmanSKopico.zgradi_drevo
  - : int = 23
 [*----------------------------------------------------------------------------*)
 
-let dolzina_kodiranja _ _ = failwith "TODO"
+let dolzina_kodiranja list drevo =
+  let kode = tabela_kod drevo in
+  List.fold_left (fun vsota(znak, stevilo)->
+    let koda = List.assoc znak kode in vsota 
+    + stevilo * List.length koda) 
+  0 list
 
 (*----------------------------------------------------------------------------*
  Sestavite funkciji `stisni : string -> drevo * bit list`, ki zgradi drevo za
@@ -365,8 +493,16 @@ let dolzina_kodiranja _ _ = failwith "TODO"
  - : string = "abrakadabra"
 [*----------------------------------------------------------------------------*)
 
-let stisni _ = failwith "TODO"
-let razsiri _ = failwith "TODO"
+let stisni besedilo = 
+  let frekv = frekvence besedilo in
+  let drevo = match frekv with
+  | [] -> failwith "Prazno besedilo"
+  | [(znak, _)] -> Vozlisce (List znak, List znak)
+  | _ -> HuffmanSKopico.zgradi_drevo frekv
+  in
+  (drevo, kodiraj drevo besedilo)
+let razsiri (drevo, biti) =
+  dekodiraj drevo biti 
 
 (*----------------------------------------------------------------------------*
  Sestavite funkcijo `razmerje_stiskanja : string -> float`, ki vrne razmerje
@@ -377,7 +513,11 @@ let razsiri _ = failwith "TODO"
  - : float = 0.21875
 [*----------------------------------------------------------------------------*)
 
-let razmerje_stiskanja _ = failwith "TODO"
+let razmerje_stiskanja besedilo =
+  let (_, biti) = stisni besedilo in
+  let originalna_dolzina = String.length besedilo * 8 in
+  if originalna_dolzina = 0 then 0.0
+  else float_of_int (List.length biti) /. float_of_int originalna_dolzina
 
 (* Pripomočki za testiranje - ignorirajte *)
 
